@@ -1,0 +1,6 @@
+{
+  "name": "破局图谱",
+  "description": "面向多线并行创业与转型者的个人整体规划图谱与不间断 AI 军师工作台，连接已有底牌与国内电商、副高评估、法考律师及股票投资四条战线，支持随手汇报自动归档与上下文接力。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

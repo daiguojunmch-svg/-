@@ -1,0 +1,306 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTrack(t) {
+      return t in ['assets', 'ecommerce', 'title', 'law', 'stock'];
+    }
+
+    function isValidStatus(s) {
+      return s in ['not_started', 'in_progress', 'blocked', 'completed'];
+    }
+
+    function isValidPriority(p) {
+      return p in ['high', 'medium', 'low'];
+    }
+
+    function isValidRelation(r) {
+      return r in ['support', 'cashflow', 'leverage', 'dependency'];
+    }
+
+    function isValidTodos(todos) {
+      return todos is list
+        && todos.size() <= 20
+        && (
+          todos.size() == 0
+          || (
+            todos[0] is map
+            && todos[0].keys().hasAll(['id', 'text', 'done'])
+            && todos[0].keys().hasOnly(['id', 'text', 'done'])
+            && todos[0].id is string && todos[0].id.size() <= 64
+            && todos[0].text is string && todos[0].text.size() <= 200
+            && todos[0].done is bool
+          )
+        );
+    }
+
+    function isValidStringList(arr, maxLen, maxItemLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= maxItemLen));
+    }
+
+    function isValidSourceList(arr) {
+      return arr is list
+        && arr.size() <= 8
+        && (
+          arr.size() == 0
+          || (
+            arr[0] is map
+            && arr[0].keys().hasAll(['title', 'url'])
+            && arr[0].keys().hasOnly(['title', 'url'])
+            && arr[0].title is string && arr[0].title.size() <= 200
+            && arr[0].url is string && arr[0].url.size() <= 600
+          )
+        );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'ageStage', 'coreGoal',
+          'existingAssets', 'weeklyHours', 'principles',
+          'seeded', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'ageStage', 'coreGoal',
+          'existingAssets', 'weeklyHours', 'principles',
+          'seeded', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.ageStage is string && data.ageStage.size() >= 1 && data.ageStage.size() <= 80
+        && data.coreGoal is string && data.coreGoal.size() >= 1 && data.coreGoal.size() <= 300
+        && data.existingAssets is string && data.existingAssets.size() >= 1 && data.existingAssets.size() <= 600
+        && (data.weeklyHours is int || data.weeklyHours is float) && data.weeklyHours >= 1 && data.weeklyHours <= 120
+        && data.principles is string && data.principles.size() <= 600
+        && data.seeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNode(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'track', 'roleLabel', 'status', 'progress',
+          'summary', 'blocker', 'nextAction', 'todos', 'x', 'y',
+          'priority', 'isFocus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'track', 'roleLabel', 'status', 'progress',
+          'summary', 'blocker', 'nextAction', 'todos', 'x', 'y',
+          'priority', 'isFocus', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 60
+        && isValidTrack(data.track)
+        && data.roleLabel is string && data.roleLabel.size() >= 1 && data.roleLabel.size() <= 30
+        && isValidStatus(data.status)
+        && (data.progress is int || data.progress is float) && data.progress >= 0 && data.progress <= 100
+        && data.summary is string && data.summary.size() <= 1000
+        && data.blocker is string && data.blocker.size() <= 400
+        && data.nextAction is string && data.nextAction.size() <= 300
+        && isValidTodos(data.todos)
+        && (data.x is int || data.x is float) && data.x >= -2000 && data.x <= 4000
+        && (data.y is int || data.y is float) && data.y >= -2000 && data.y <= 4000
+        && isValidPriority(data.priority)
+        && data.isFocus is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEdge(data) {
+      return data.keys().hasAll(['ownerId', 'fromId', 'toId', 'relation', 'label', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'fromId', 'toId', 'relation', 'label', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && isValidId(data.fromId)
+        && isValidId(data.toId)
+        && data.fromId != data.toId
+        && isValidRelation(data.relation)
+        && data.label is string && data.label.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'nodeId', 'nodeTitle', 'track', 'source',
+          'summary', 'conclusion', 'rawInput', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'nodeId', 'nodeTitle', 'track', 'source',
+          'summary', 'conclusion', 'rawInput', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && isValidId(data.nodeId)
+        && data.nodeTitle is string && data.nodeTitle.size() >= 1 && data.nodeTitle.size() <= 60
+        && isValidTrack(data.track)
+        && data.source in ['manual', 'ai_archive', 'ai_chat']
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 800
+        && data.conclusion is string && data.conclusion.size() <= 500
+        && data.rawInput is string && data.rawInput.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDecision(data) {
+      return data.keys().hasAll([
+          'ownerId', 'nodeId', 'track', 'topic', 'stance',
+          'reasons', 'risks', 'reviewDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'nodeId', 'track', 'topic', 'stance',
+          'reasons', 'risks', 'reviewDate', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.nodeId is string && data.nodeId.size() <= 128
+        && isValidTrack(data.track)
+        && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 120
+        && data.stance in ['proceed', 'hold', 'drop']
+        && data.reasons is string && data.reasons.size() <= 1000
+        && data.risks is string && data.risks.size() <= 800
+        && data.reviewDate is string && data.reviewDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChat(data) {
+      return data.keys().hasAll([
+          'ownerId', 'nodeId', 'role', 'text', 'suggestions', 'sources', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'nodeId', 'role', 'text', 'suggestions', 'sources', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && isValidId(data.nodeId)
+        && data.role in ['user', 'assistant']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 4000
+        && isValidStringList(data.suggestions, 8, 220)
+        && isValidSourceList(data.sources)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Match Rules ---
+    match /users/{userId}/meta/{docId} {
+      allow get: if isOwner(userId) && isValidId(docId) && docId == 'profile';
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId) && isValidId(docId) && docId == 'profile'
+        && isValidProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) && isValidId(docId) && docId == 'profile'
+        && isValidProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'ageStage', 'coreGoal', 'existingAssets',
+          'weeklyHours', 'principles', 'seeded', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/nodes/{nodeId} {
+      allow get: if isOwner(userId) && isValidId(nodeId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId) && isValidId(nodeId)
+        && isValidNode(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) && isValidId(nodeId)
+        && isValidNode(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Move node on canvas
+          incoming().diff(existing()).affectedKeys().hasOnly(['x', 'y', 'updatedAt'])
+          // Action: Update content / status / progress / todos / focus
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'track', 'roleLabel', 'status', 'progress',
+            'summary', 'blocker', 'nextAction', 'todos',
+            'priority', 'isFocus', 'updatedAt'
+          ])
+        );
+      allow delete: if isOwner(userId) && isValidId(nodeId);
+    }
+
+    match /users/{userId}/edges/{edgeId} {
+      allow get: if isOwner(userId) && isValidId(edgeId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId) && isValidId(edgeId)
+        && isValidEdge(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) && isValidId(edgeId)
+        && isValidEdge(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['relation', 'label', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(edgeId);
+    }
+
+    match /users/{userId}/logs/{logId} {
+      allow get: if isOwner(userId) && isValidId(logId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId) && isValidId(logId)
+        && isValidLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(logId);
+    }
+
+    match /users/{userId}/decisions/{decisionId} {
+      allow get: if isOwner(userId) && isValidId(decisionId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId) && isValidId(decisionId)
+        && isValidDecision(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) && isValidId(decisionId)
+        && isValidDecision(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nodeId', 'track', 'topic', 'stance', 'reasons', 'risks', 'reviewDate', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(decisionId);
+    }
+
+    match /users/{userId}/chats/{chatId} {
+      allow get: if isOwner(userId) && isValidId(chatId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId) && isValidId(chatId)
+        && isValidChat(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(chatId);
+    }
+  }
+}

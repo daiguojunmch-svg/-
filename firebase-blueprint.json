@@ -1,0 +1,137 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Personal background, existing assets, and overarching goals injected into AI strategy calls.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ageStage": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "coreGoal": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "existingAssets": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "weeklyHours": { "type": "number" },
+        "principles": { "type": "string", "maxLength": 600 },
+        "seeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "ageStage", "coreGoal", "existingAssets", "weeklyHours", "principles", "seeded", "createdAt", "updatedAt"]
+    },
+    "MapNode": {
+      "title": "MapNode",
+      "description": "A strategic track node on the personal breakthrough map.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "track": { "type": "string", "enum": ["assets", "ecommerce", "title", "law", "stock"] },
+        "roleLabel": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "status": { "type": "string", "enum": ["not_started", "in_progress", "blocked", "completed"] },
+        "progress": { "type": "number" },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "blocker": { "type": "string", "maxLength": 400 },
+        "nextAction": { "type": "string", "maxLength": 300 },
+        "todos": { "type": "array" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+        "isFocus": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "track", "roleLabel", "status", "progress", "summary", "blocker", "nextAction", "todos", "x", "y", "priority", "isFocus", "createdAt", "updatedAt"]
+    },
+    "MapEdge": {
+      "title": "MapEdge",
+      "description": "A directional synergy or dependency link between two nodes.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "toId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "relation": { "type": "string", "enum": ["support", "cashflow", "leverage", "dependency"] },
+        "label": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "fromId", "toId", "relation", "label", "createdAt", "updatedAt"]
+    },
+    "ProgressLog": {
+      "title": "ProgressLog",
+      "description": "Chronological progress update attached to a node.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nodeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nodeTitle": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "track": { "type": "string", "enum": ["assets", "ecommerce", "title", "law", "stock"] },
+        "source": { "type": "string", "enum": ["manual", "ai_archive", "ai_chat"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "conclusion": { "type": "string", "maxLength": 500 },
+        "rawInput": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "nodeId", "nodeTitle", "track", "source", "summary", "conclusion", "rawInput", "createdAt"]
+    },
+    "DecisionRecord": {
+      "title": "DecisionRecord",
+      "description": "Recorded strategic judgment or trade-off memo.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nodeId": { "type": "string", "maxLength": 128 },
+        "track": { "type": "string", "enum": ["assets", "ecommerce", "title", "law", "stock"] },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "stance": { "type": "string", "enum": ["proceed", "hold", "drop"] },
+        "reasons": { "type": "string", "maxLength": 1000 },
+        "risks": { "type": "string", "maxLength": 800 },
+        "reviewDate": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "nodeId", "track", "topic", "stance", "reasons", "risks", "reviewDate", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Node-scoped persistent AI strategist conversation turn.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nodeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "suggestions": { "type": "array" },
+        "sources": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "nodeId", "role", "text", "suggestions", "sources", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/meta/{docId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user strategic profile document (docId = profile)."
+    },
+    "/users/{userId}/nodes/{nodeId}": {
+      "schema": { "$ref": "#/entities/MapNode" },
+      "description": "Per-user strategic map nodes across all five tracks."
+    },
+    "/users/{userId}/edges/{edgeId}": {
+      "schema": { "$ref": "#/entities/MapEdge" },
+      "description": "Per-user cross-track relationships connecting map nodes."
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/ProgressLog" },
+      "description": "Per-user chronological progress logs."
+    },
+    "/users/{userId}/decisions/{decisionId}": {
+      "schema": { "$ref": "#/entities/DecisionRecord" },
+      "description": "Per-user strategic decision memos."
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Per-user node-scoped AI strategist conversation messages."
+    }
+  }
+}
